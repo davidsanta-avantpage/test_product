@@ -1,0 +1,51 @@
+name: Sync product guide to AvantPage Quest
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/product-guide.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-product-guide-to-quest
+  cancel-in-progress: false
+
+jobs:
+  sync-guide:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the product repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: product
+          persist-credentials: false
+
+      - name: Open the Quest repository
+        uses: actions/checkout@v6
+        with:
+          repository: davidsanta-avantpage/avantpage-quest
+          ref: main
+          path: quest
+          token: ${{ secrets.QUEST_SYNC_TOKEN }}
+          persist-credentials: false
+
+      - name: Copy the product guide into Quest
+        run: cp product/docs/product-guide.md quest/docs/pilot-product-guide.md
+
+      - name: Open or update the Quest pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          path: quest
+          token: ${{ secrets.QUEST_SYNC_TOKEN }}
+          base: main
+          branch: docs-sync/test-product-guide
+          add-paths: docs/pilot-product-guide.md
+          commit-message: Sync the test product guide
+          title: Update the test product guide
+          body: |
+            This guide comes from docs/product-guide.md in test_product.
+            Review the documentation change before merging it into Quest.
