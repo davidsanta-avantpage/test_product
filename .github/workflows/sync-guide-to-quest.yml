@@ -37,6 +37,7 @@ jobs:
         run: cp product/docs/product-guide.md quest/docs/pilot-product-guide.md
 
       - name: Open or update the Quest pull request
+        id: quest_pr
         uses: peter-evans/create-pull-request@v8
         with:
           path: quest
@@ -49,3 +50,15 @@ jobs:
           body: |
             This guide comes from docs/product-guide.md in test_product.
             Review the documentation change before merging it into Quest.
+
+      - name: Merge the synced guide into Quest
+        if: steps.quest_pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.QUEST_SYNC_TOKEN }}
+          PR_NUMBER: ${{ steps.quest_pr.outputs.pull-request-number }}
+          PR_HEAD: ${{ steps.quest_pr.outputs.pull-request-head-sha }}
+        run: |
+          gh pr merge "$PR_NUMBER" \
+            --repo davidsanta-avantpage/avantpage-quest \
+            --merge \
+            --match-head-commit "$PR_HEAD"
